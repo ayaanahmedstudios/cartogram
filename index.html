@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Cartogram</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%233b82f6' d='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm45.66-133.66a8,8,0,0,0-8.21-1.78l-56,24a8,8,0,0,0-4.29,4.29l-24,56a8,8,0,0,0,10.5,10.5l56-24a8,8,0,0,0,4.29-4.29l24-56A8,8,0,0,0,173.66,82.34Zm-34.9,46.42-31.5,13.5,13.5-31.5,31.5-13.5Z'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%232563eb' d='M237.3,122.42,184.42,106.7l15.72-52.88a8,8,0,0,0-9.94-9.94L137.32,59.6,121.6,6.72a8,8,0,0,0-15.32,0L90.56,59.6,37.68,43.88a8,8,0,0,0-9.94,9.94L43.46,106.7,10.58,122.42a8,8,0,0,0,0,14.44L43.46,152.58,27.74,205.46a8,8,0,0,0,9.94,9.94L90.56,199.68l15.72,52.88a8,8,0,0,0,15.32,0l15.72-52.88,52.88,15.72a8,8,0,0,0,9.94-9.94l-15.72-52.88,32.88-15.72a8,8,0,0,0,0-14.44ZM128,156a28,28,0,1,1,28-28A28,28,0,0,1,128,156Z'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +64,7 @@
     }
   </script>
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
@@ -80,8 +80,13 @@
       color: #0f172a;
       overscroll-behavior: none;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-font-smoothing: antialiased;
       letter-spacing: -0.015em;
+    }
+    input, textarea, select, [contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
     }
     .thin-scroll::-webkit-scrollbar {
       width: 4px;
@@ -91,7 +96,7 @@
       background: transparent;
     }
     .thin-scroll::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.26);
+      background: rgba(100, 116, 139, 0.28);
       border-radius: 9999px;
     }
     .no-scrollbar::-webkit-scrollbar {
@@ -123,7 +128,10 @@
       margin-top: -6px;
       border: 2.5px solid #ffffff;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
-      transition: transform 0.12s ease;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
     }
     input[type="range"]::-webkit-slider-thumb:active {
       transform: scale(1.18);
@@ -171,7 +179,7 @@
     }
     .draggable-overlay:hover,
     .draggable-overlay.selected-overlay {
-      outline: 1.5px dashed rgba(37, 99, 235, 0.8);
+      outline: 1.5px dashed rgba(37, 99, 235, 0.85);
       outline-offset: 2px;
     }
     .draggable-overlay:active,
@@ -209,8 +217,9 @@
 
   <header class="fixed top-2.5 sm:top-3.5 inset-x-2.5 sm:inset-x-5 z-40 flex items-center justify-between gap-2 pointer-events-none">
     <div class="pointer-events-auto glass-surface border border-slate-200/90 rounded-2xl px-3 py-2 shadow-sm flex items-center gap-2 shrink-0">
+      <i class="ph-fill ph-compass-rose text-blue-600 text-base"></i>
       <span class="text-sm sm:text-base font-bold tracking-tight text-slate-900">Cartogram</span>
-      <button onclick="openPanel('frame')" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-[11px] font-mono font-medium text-slate-600 transition-colors cursor-pointer" title="Canvas Dimensions">
+      <button type="button" onclick="openPanel('frame')" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-[11px] font-mono font-medium text-slate-600 transition-colors cursor-pointer" title="Canvas Dimensions">
         <span id="liveSizeText">500 × 650 px</span>
       </button>
     </div>
@@ -224,11 +233,11 @@
           autocomplete="off"
           oninput="handleSearchTyping(this.value)"
           onkeydown="handleSearchKeydown(event)"
-          onfocus="if(this.value.trim().length>=2) renderSearchDropdown(this.value.trim())"
+          onfocus="if(this.value.trim().length>=2){ if(searchResultsCache.length) renderSearchDropdown(this.value.trim()); else performMultiProviderSearch(this.value.trim(), false); }"
           placeholder="Search city, address, or landmark..."
           class="w-full bg-transparent pl-2 pr-1 py-0.5 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none min-w-0"
         />
-        <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" class="hidden p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer shrink-0">
+        <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" class="hidden p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer shrink-0" title="Clear search">
           <i class="ph ph-x text-xs"></i>
         </button>
         <button type="button" onclick="locateUserGPS()" class="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-colors shrink-0 cursor-pointer" title="Use my current location">
@@ -240,21 +249,21 @@
 
     <div class="pointer-events-auto flex items-center gap-1.5 shrink-0">
       <div class="hidden lg:flex items-center glass-surface border border-slate-200/90 rounded-2xl p-1 shadow-sm">
-        <button onclick="zoomMapBy(-1)" class="w-7 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer" title="Zoom Out">
+        <button type="button" onclick="zoomMapBy(-1)" class="w-7 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer" title="Zoom Out">
           <i class="ph ph-minus text-xs"></i>
         </button>
-        <button onclick="zoomMapBy(1)" class="w-7 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer" title="Zoom In">
+        <button type="button" onclick="zoomMapBy(1)" class="w-7 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer" title="Zoom In">
           <i class="ph ph-plus text-xs"></i>
         </button>
-        <button onclick="toggle3DTiltQuick()" class="px-2 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 text-[11px] font-bold cursor-pointer" title="Toggle 3D Tilt">
+        <button type="button" onclick="toggle3DTiltQuick()" class="px-2 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 text-[11px] font-bold cursor-pointer" title="Toggle 3D Tilt">
           3D
         </button>
-        <button onclick="fitPosterToScreen()" class="w-7 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer" title="Reset Frame Size">
+        <button type="button" onclick="fitPosterToScreen()" class="w-7 h-7 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer" title="Reset Frame Size">
           <i class="ph ph-corners-out text-xs"></i>
         </button>
       </div>
 
-      <button onclick="openExportModal()" class="px-3.5 sm:px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition-all cursor-pointer shrink-0">
+      <button type="button" onclick="openExportModal()" class="px-3.5 sm:px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition-all cursor-pointer shrink-0">
         <i class="ph ph-export text-base"></i>
         <span>Export</span>
       </button>
@@ -263,21 +272,21 @@
 
   <div id="mobileFloatingMapControls" class="lg:hidden fixed right-2.5 top-16 z-30 flex flex-col gap-1.5">
     <div class="glass-surface border border-slate-200/90 rounded-2xl p-1 shadow-md flex flex-col gap-0.5">
-      <button onclick="zoomMapBy(1)" class="w-8 h-8 rounded-xl active:bg-slate-200 flex items-center justify-center text-slate-800 cursor-pointer" title="Zoom In">
+      <button type="button" onclick="zoomMapBy(1)" class="w-8 h-8 rounded-xl active:bg-slate-200 flex items-center justify-center text-slate-800 cursor-pointer" title="Zoom In">
         <i class="ph ph-plus text-sm font-bold"></i>
       </button>
       <div class="h-px bg-slate-200/80 mx-1"></div>
-      <button onclick="zoomMapBy(-1)" class="w-8 h-8 rounded-xl active:bg-slate-200 flex items-center justify-center text-slate-800 cursor-pointer" title="Zoom Out">
+      <button type="button" onclick="zoomMapBy(-1)" class="w-8 h-8 rounded-xl active:bg-slate-200 flex items-center justify-center text-slate-800 cursor-pointer" title="Zoom Out">
         <i class="ph ph-minus text-sm font-bold"></i>
       </button>
       <div class="h-px bg-slate-200/80 mx-1"></div>
-      <button onclick="toggle3DTiltQuick()" class="w-8 h-8 rounded-xl active:bg-slate-200 flex items-center justify-center text-slate-800 text-[10px] font-bold cursor-pointer" title="Toggle 3D">
+      <button type="button" onclick="toggle3DTiltQuick()" class="w-8 h-8 rounded-xl active:bg-slate-200 flex items-center justify-center text-slate-800 text-[10px] font-bold cursor-pointer" title="Toggle 3D">
         3D
       </button>
     </div>
   </div>
 
-  <main id="workspaceViewport" onclick="handleWorkspaceBackgroundClick(event)" class="w-full h-full flex items-center justify-center transition-all duration-200 ease-out pt-16 pb-20 px-4 sm:px-8">
+  <main id="workspaceViewport" onclick="handleWorkspaceBackgroundClick(event)" class="w-full h-full flex items-center justify-center pt-16 pb-20 px-4 sm:px-8">
 
     <div id="posterArtboard" class="artboard-shadow relative flex flex-col transition-colors duration-150" style="background-color: #faf8f5; width: 500px; height: 650px; padding: 20px; border-radius: 6px;">
 
@@ -322,7 +331,7 @@
           onclick="selectOverlayElement(event, 'title')"
           ondblclick="openPanel('text')"
           class="draggable-overlay absolute z-20 px-4 py-2.5 rounded-2xl text-center select-none"
-          style="left: 50%; bottom: 14px; transform: translateX(-50%) scale(1); background-color: rgba(250, 248, 245, 0.92); backdrop-filter: blur(8px); border: 1px solid rgba(15, 23, 42, 0.12);"
+          style="left: 50%; bottom: 14px; transform: translateX(-50%) scale(1); transform-origin: center bottom; background-color: rgba(250, 248, 245, 0.92); backdrop-filter: blur(8px); border: 1px solid rgba(15, 23, 42, 0.12);"
           title="Drag to move title, drag corner handle to resize, double-click to edit"
         >
           <div id="posterTitleText" class="font-bold tracking-tight leading-tight whitespace-nowrap" style="font-family: 'Instrument Serif', Georgia, serif; font-size: 28px; color: #0f172a;">Amsterdam</div>
@@ -372,7 +381,7 @@
           ontouchstart="startOverlayDrag(event, 'compass')"
           ondblclick="resetNorthBearing()"
           class="draggable-overlay absolute z-20 w-9 h-9 rounded-full flex items-center justify-center select-none"
-          style="right: 12px; top: 12px; background-color: rgba(255, 255, 255, 0.92); border: 1px solid rgba(15, 23, 42, 0.12);"
+          style="right: 12px; top: 12px; transform-origin: top left; background-color: rgba(255, 255, 255, 0.92); border: 1px solid rgba(15, 23, 42, 0.12);"
           title="Drag to move compass, double-click to reset North"
         >
           <i id="compassNeedleIcon" class="ph ph-compass text-lg text-slate-800 transition-transform"></i>
@@ -384,7 +393,7 @@
           ontouchstart="startOverlayDrag(event, 'scale')"
           ondblclick="toggleScaleUnitsQuick()"
           class="draggable-overlay absolute z-20 px-2.5 py-1.5 rounded-lg flex flex-col items-end gap-1 select-none"
-          style="right: 12px; bottom: 14px; background-color: rgba(255, 255, 255, 0.92); border: 1px solid rgba(15, 23, 42, 0.12);"
+          style="right: 12px; bottom: 14px; transform-origin: top left; background-color: rgba(255, 255, 255, 0.92); border: 1px solid rgba(15, 23, 42, 0.12);"
           title="Drag to move scale bar, double-click to toggle km / mi"
         >
           <div class="flex items-center justify-between w-full text-[9px] font-mono font-semibold text-slate-700 gap-2 whitespace-nowrap">
@@ -412,15 +421,15 @@
 
   <div id="activeToolBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 text-white px-4 py-1.5 rounded-full shadow-xl text-xs font-medium flex items-center gap-2.5 whitespace-nowrap">
     <span id="activeToolBannerText">Tap on the map</span>
-    <button id="finishDrawingBtn" onclick="finishActiveShape()" class="hidden px-2.5 py-0.5 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-semibold cursor-pointer">Finish</button>
-    <button onclick="setActiveTool('pan')" class="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer">Done</button>
+    <button type="button" id="finishDrawingBtn" onclick="finishActiveShape()" class="hidden px-2.5 py-0.5 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-semibold cursor-pointer">Finish</button>
+    <button type="button" onclick="setActiveTool('pan')" class="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer">Done</button>
   </div>
 
   <div id="featureInspectorPill" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 glass-surface border border-slate-200/95 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3 max-w-[92vw]"></div>
 
   <section
     id="studioDrawerSheet"
-    class="hidden fixed z-30 glass-surface border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden transition-all duration-200
+    class="hidden fixed z-30 glass-surface border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden
            inset-x-0 bottom-[64px] rounded-t-3xl max-h-[46dvh]
            md:inset-x-auto md:left-5 md:top-20 md:bottom-24 md:w-[360px] md:max-h-none md:rounded-3xl"
   >
@@ -438,11 +447,11 @@
         <h3 id="panelHeaderTitle" class="text-xs sm:text-sm font-bold text-slate-900">Colors & Palette</h3>
       </div>
       <div class="flex items-center gap-1">
-        <button onclick="toggleMobileSheetHeight()" id="sheetExpandBtn" class="md:hidden px-2 py-1 rounded-lg bg-slate-100 active:bg-slate-200 text-[11px] font-semibold text-slate-600 flex items-center gap-1 cursor-pointer">
+        <button type="button" onclick="toggleMobileSheetHeight()" id="sheetExpandBtn" class="md:hidden px-2 py-1 rounded-lg bg-slate-100 active:bg-slate-200 text-[11px] font-semibold text-slate-600 flex items-center gap-1 cursor-pointer">
           <i id="sheetExpandIcon" class="ph ph-arrows-out-simple text-xs"></i>
           <span id="sheetExpandText">Expand</span>
         </button>
-        <button onclick="closePanel()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-600 cursor-pointer" title="Close">
+        <button type="button" onclick="closePanel()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-600 cursor-pointer" title="Close">
           <i class="ph ph-x text-xs font-bold"></i>
         </button>
       </div>
@@ -451,28 +460,28 @@
     <div id="panelBodyContent" class="p-3.5 sm:p-4 overflow-y-auto thin-scroll space-y-3.5 flex-1"></div>
   </section>
 
-  <nav class="fixed bottom-0 md:bottom-4 inset-x-0 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 z-40 glass-surface border-t md:border border-slate-200/90 md:rounded-2xl px-1.5 py-1.5 md:p-1.5 shadow-xl flex items-center justify-around md:justify-center gap-0.5 sm:gap-1 pb-[ max(0.375rem,env(safe-area-inset-bottom)) ]">
-    <button onclick="togglePanel('view')" id="dockBtn-view" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
+  <nav class="fixed bottom-0 md:bottom-4 inset-x-0 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 z-40 glass-surface border-t md:border border-slate-200/90 md:rounded-2xl px-1.5 py-1.5 md:p-1.5 shadow-xl flex items-center justify-around md:justify-center gap-0.5 sm:gap-1 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <button type="button" onclick="togglePanel('view')" id="dockBtn-view" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
       <i class="ph ph-globe-hemisphere-west text-lg sm:text-base"></i>
       <span>View</span>
     </button>
-    <button onclick="togglePanel('style')" id="dockBtn-style" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
+    <button type="button" onclick="togglePanel('style')" id="dockBtn-style" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
       <i class="ph ph-palette text-lg sm:text-base"></i>
       <span>Colors</span>
     </button>
-    <button onclick="togglePanel('layers')" id="dockBtn-layers" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
+    <button type="button" onclick="togglePanel('layers')" id="dockBtn-layers" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
       <i class="ph ph-stack text-lg sm:text-base"></i>
       <span>Elements</span>
     </button>
-    <button onclick="togglePanel('frame')" id="dockBtn-frame" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
+    <button type="button" onclick="togglePanel('frame')" id="dockBtn-frame" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
       <i class="ph ph-frame-corners text-lg sm:text-base"></i>
       <span>Frame</span>
     </button>
-    <button onclick="togglePanel('text')" id="dockBtn-text" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
+    <button type="button" onclick="togglePanel('text')" id="dockBtn-text" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
       <i class="ph ph-text-aa text-lg sm:text-base"></i>
       <span>Key & Fonts</span>
     </button>
-    <button onclick="togglePanel('draw')" id="dockBtn-draw" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
+    <button type="button" onclick="togglePanel('draw')" id="dockBtn-draw" class="flex-1 md:flex-initial px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[10px] sm:text-xs font-semibold transition-all cursor-pointer">
       <i class="ph ph-map-pin text-lg sm:text-base"></i>
       <span>Pin & Draw</span>
     </button>
@@ -490,7 +499,7 @@
           <h2 class="text-sm font-bold text-slate-900">Export Map Poster</h2>
           <p class="text-xs text-slate-500">High-resolution raster, vector SVG, or GeoJSON</p>
         </div>
-        <button onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+        <button type="button" onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
           <i class="ph ph-x text-sm"></i>
         </button>
       </div>
@@ -505,24 +514,24 @@
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <button onclick="exportPosterAsPng(1)" class="py-2.5 rounded-xl bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 border border-slate-200 cursor-pointer">1x Web</button>
-            <button onclick="exportPosterAsPng(2)" class="py-2.5 rounded-xl bg-white hover:bg-slate-100 text-xs font-semibold text-slate-900 border border-slate-300 cursor-pointer">2x Crisp</button>
-            <button onclick="exportPosterAsPng(4)" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white cursor-pointer">4x Print</button>
+            <button type="button" onclick="exportPosterAsPng(1)" class="py-2.5 rounded-xl bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 border border-slate-200 cursor-pointer">1x Web</button>
+            <button type="button" onclick="exportPosterAsPng(2)" class="py-2.5 rounded-xl bg-white hover:bg-slate-100 text-xs font-semibold text-slate-900 border border-slate-300 cursor-pointer">2x Crisp</button>
+            <button type="button" onclick="exportPosterAsPng(4)" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white cursor-pointer">4x Print</button>
           </div>
         </div>
 
         <div class="grid grid-cols-3 gap-2">
-          <button onclick="exportPosterAsSvg()" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 flex flex-col items-center gap-1 text-center cursor-pointer transition-colors">
+          <button type="button" onclick="exportPosterAsSvg()" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 flex flex-col items-center gap-1 text-center cursor-pointer transition-colors">
             <i class="ph ph-bezier-curve text-lg text-slate-800"></i>
             <span class="text-xs font-semibold text-slate-900">Vector SVG</span>
             <span class="text-[10px] text-slate-500">Illustrator / Figma</span>
           </button>
-          <button onclick="exportPosterAsPdf()" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 flex flex-col items-center gap-1 text-center cursor-pointer transition-colors">
+          <button type="button" onclick="exportPosterAsPdf()" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 flex flex-col items-center gap-1 text-center cursor-pointer transition-colors">
             <i class="ph ph-printer text-lg text-slate-800"></i>
             <span class="text-xs font-semibold text-slate-900">Print Sheet</span>
             <span class="text-[10px] text-slate-500">PDF / Paper</span>
           </button>
-          <button onclick="exportUserGeoJson()" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 flex flex-col items-center gap-1 text-center cursor-pointer transition-colors">
+          <button type="button" onclick="exportUserGeoJson()" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 flex flex-col items-center gap-1 text-center cursor-pointer transition-colors">
             <i class="ph ph-brackets-curly text-lg text-slate-800"></i>
             <span class="text-xs font-semibold text-slate-900">GeoJSON</span>
             <span class="text-[10px] text-slate-500">Pins & Lines</span>
@@ -1046,6 +1055,14 @@
     let searchTimer = null;
     let searchResultsCache = [];
     let searchHighlightIndex = -1;
+    let artboardResizeObserver = null;
+
+    function triggerImmediateMapResize() {
+      if (!map) return;
+      requestAnimationFrame(() => {
+        try { map.resize(); } catch (e) {}
+      });
+    }
 
     function initMapLibre() {
       map = new maplibregl.Map({
@@ -1135,10 +1152,10 @@
           ${typeof el.width === 'number' ? `
             <input type="range" min="0.5" max="6" step="0.2" value="${el.width}" oninput="updateElementWidth('${elementKey}', parseFloat(this.value))" class="w-16" />
           ` : ''}
-          <button onclick="toggleLayerVisible('${elementKey}'); showFeatureInspectorPill('${elementKey}')" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold cursor-pointer ${el.visible ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600'}">
+          <button type="button" onclick="toggleLayerVisible('${elementKey}'); showFeatureInspectorPill('${elementKey}')" class="px-2.5 py-1 rounded-xl text-[11px] font-semibold cursor-pointer ${el.visible ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600'}">
             ${el.visible ? 'Shown' : 'Hidden'}
           </button>
-          <button onclick="document.getElementById('featureInspectorPill').classList.add('hidden')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer">
+          <button type="button" onclick="document.getElementById('featureInspectorPill').classList.add('hidden')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer">
             <i class="ph ph-x text-xs"></i>
           </button>
         </div>
@@ -1695,16 +1712,15 @@
 
       el.style.bottom = 'auto';
       el.style.right = 'auto';
+      el.style.transformOrigin = 'top left';
       if (kind === 'title') {
-        const scale = state.typography.titleScale || 1;
-        el.style.transform = `scale(${scale})`;
-        el.style.transformOrigin = 'top left';
+        el.dataset.customPos = '1';
       }
 
       overlayOrigLeft = elRect.left - maskRect.left;
       overlayOrigTop = elRect.top - maskRect.top;
-      el.style.left = `${overlayOrigLeft}px`;
-      el.style.top = `${overlayOrigTop}px`;
+      el.style.left = `${Math.round(overlayOrigLeft)}px`;
+      el.style.top = `${Math.round(overlayOrigTop)}px`;
 
       overlayDragStartX = pt.clientX;
       overlayDragStartY = pt.clientY;
@@ -1725,9 +1741,12 @@
       const dx = pt.clientX - overlayDragStartX;
       const dy = pt.clientY - overlayDragStartY;
       const { el, maskRect } = activeDragOverlay;
+      const rect = el.getBoundingClientRect();
+      const elW = rect.width || 40;
+      const elH = rect.height || 28;
 
-      const maxX = maskRect.width - 40;
-      const maxY = maskRect.height - 28;
+      const maxX = Math.max(4, maskRect.width - Math.min(elW, 48));
+      const maxY = Math.max(4, maskRect.height - Math.min(elH, 28));
       const nextX = Math.max(4, Math.min(maxX, overlayOrigLeft + dx));
       const nextY = Math.max(4, Math.min(maxY, overlayOrigTop + dy));
 
@@ -2015,10 +2034,12 @@
           fltTitleBox.classList.remove('hidden');
           fltTitleBox.style.backgroundColor = hexToRgba(state.frame.paperBg, 0.92);
           const s = (state.typography.titleScale || 1) * Math.max(0.56, fitScale);
-          if (fltTitleBox.style.left === '50%') {
-            fltTitleBox.style.transform = `translateX(-50%) scale(${s})`;
-          } else {
+          if (fltTitleBox.dataset.customPos === '1') {
+            fltTitleBox.style.transformOrigin = 'top left';
             fltTitleBox.style.transform = `scale(${s})`;
+          } else {
+            fltTitleBox.style.transformOrigin = 'center bottom';
+            fltTitleBox.style.transform = `translateX(-50%) scale(${s})`;
           }
         }
       }
@@ -2043,10 +2064,7 @@
       renderCoordGridOverlay();
       renderLegendKeyOverlay(fitScale);
       updateCoordinatesAndScaleUI();
-
-      if (map) {
-        setTimeout(() => map.resize(), 20);
-      }
+      triggerImmediateMapResize();
     }
 
     function hexToRgba(hex, alpha) {
@@ -2282,6 +2300,8 @@
     function clearSearchInput() {
       const inp = document.getElementById('placeSearchInput');
       inp.value = '';
+      searchResultsCache = [];
+      searchHighlightIndex = -1;
       document.getElementById('clearSearchBtn').classList.add('hidden');
       document.getElementById('searchSuggestionsBox').classList.add('hidden');
       inp.focus();
@@ -2479,6 +2499,7 @@
       if (!item) return;
       document.getElementById('searchSuggestionsBox').classList.add('hidden');
       document.getElementById('placeSearchInput').value = item.title;
+      document.getElementById('clearSearchBtn').classList.remove('hidden');
 
       state.place.title = item.title;
       state.place.subtitle = item.subtitle;
@@ -2534,6 +2555,8 @@
 
           if (map) map.flyTo({ center: [lng, lat], zoom: 14.2, duration: 1100 });
           updatePosterArtboard();
+          if (state.openPanelId === 'text') renderActivePanelContent();
+          showToast(`Centered on ${state.place.title}`);
         },
         () => showToast('Location permission denied')
       );
@@ -2565,7 +2588,7 @@
       sheet.classList.remove('hidden');
       syncNavigationButtonStates();
       renderActivePanelContent();
-      requestAnimationFrame(() => updatePosterArtboard());
+      updatePosterArtboard();
     }
 
     function closePanel() {
@@ -2574,7 +2597,7 @@
       const sheet = document.getElementById('studioDrawerSheet');
       sheet.classList.add('hidden');
       syncNavigationButtonStates();
-      requestAnimationFrame(() => updatePosterArtboard());
+      updatePosterArtboard();
     }
 
     function handleWorkspaceBackgroundClick(e) {
@@ -2624,7 +2647,7 @@
       return `
         <div class="grid grid-cols-2 gap-2">
           ${modes.map(m => `
-            <button onclick="setMapViewMode('${m.id}')" class="p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${V.mode === m.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'}">
+            <button type="button" onclick="setMapViewMode('${m.id}')" class="p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${V.mode === m.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'}">
               <i class="ph ${m.icon} text-lg"></i>
               <span class="text-xs font-semibold">${m.label}</span>
             </button>
@@ -2670,7 +2693,7 @@
           </div>
         </div>
 
-        <button onclick="state.showFineTuneView = !state.showFineTuneView; renderActivePanelContent()" class="w-full py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center justify-center gap-1 cursor-pointer">
+        <button type="button" onclick="state.showFineTuneView = !state.showFineTuneView; renderActivePanelContent()" class="w-full py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center justify-center gap-1 cursor-pointer">
           <span>${state.showFineTuneView ? 'Hide Image Tone Sliders' : 'Fine-Tune Contrast & Saturation'}</span>
           <i class="ph ${state.showFineTuneView ? 'ph-caret-up' : 'ph-caret-down'}"></i>
         </button>
@@ -2703,7 +2726,7 @@
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-800">Custom Color Swatches</span>
-            <button onclick="remixCustomColors()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1 cursor-pointer">
+            <button type="button" onclick="remixCustomColors()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1 cursor-pointer">
               <i class="ph ph-shuffle"></i>
               <span>Surprise Me</span>
             </button>
@@ -2740,7 +2763,7 @@
           <div class="text-xs font-bold text-slate-600">Curated Palettes</div>
           <div class="grid grid-cols-2 gap-2">
             ${Object.entries(COLOR_THEMES).map(([k, t]) => `
-              <button onclick="applyColorTheme('${k}')" class="p-2.5 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${state.activeTheme === k ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'}">
+              <button type="button" onclick="applyColorTheme('${k}')" class="p-2.5 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${state.activeTheme === k ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'}">
                 <span class="text-xs font-semibold truncate">${t.name}</span>
                 <div class="flex items-center -space-x-1 shrink-0">
                   <span class="w-3.5 h-3.5 rounded-full border border-white" style="background:${t.land}"></span>
@@ -2761,9 +2784,9 @@
         <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs">
           <span class="text-slate-600 font-medium">Quick Filter</span>
           <div class="flex gap-1.5">
-            <button onclick="setAllLayers(true)" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer">All</button>
-            <button onclick="filterOnlyRoads()" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer">Roads</button>
-            <button onclick="filterOnlyTransit()" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer">Transit</button>
+            <button type="button" onclick="setAllLayers(true)" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer">All</button>
+            <button type="button" onclick="filterOnlyRoads()" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer">Roads</button>
+            <button type="button" onclick="filterOnlyTransit()" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer">Transit</button>
           </div>
         </div>
 
@@ -2778,17 +2801,17 @@
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <input type="color" value="${item.color}" oninput="updateElementColor('${k}', this.value)" />
-                    <button onclick="toggleExpandLayer('${k}')" class="text-xs font-semibold text-slate-900 truncate text-left flex-1 cursor-pointer">
+                    <button type="button" onclick="toggleExpandLayer('${k}')" class="text-xs font-semibold text-slate-900 truncate text-left flex-1 cursor-pointer">
                       ${item.name}
                     </button>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     ${hasDetails && item.visible ? `
-                      <button onclick="toggleExpandLayer('${k}')" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer" title="Customize thickness & casing">
+                      <button type="button" onclick="toggleExpandLayer('${k}')" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer" title="Customize thickness & casing">
                         <i class="ph ph-sliders-horizontal text-xs"></i>
                       </button>
                     ` : ''}
-                    <button onclick="toggleLayerVisible('${k}')" class="w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${item.visible ? 'bg-slate-900' : 'bg-slate-300'}">
+                    <button type="button" onclick="toggleLayerVisible('${k}')" class="w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${item.visible ? 'bg-slate-900' : 'bg-slate-300'}">
                       <div class="w-4 h-4 rounded-full bg-white transition-transform ${item.visible ? 'translate-x-4' : 'translate-x-0'}"></div>
                     </button>
                   </div>
@@ -2859,7 +2882,7 @@
           <div class="text-xs font-bold text-slate-700">Frame Shape</div>
           <div class="grid grid-cols-3 gap-1.5">
             ${shapes.map(s => `
-              <button onclick="state.frame.shape='${s.id}'; updatePosterArtboard(); renderActivePanelContent()" class="p-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${state.frame.shape === s.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
+              <button type="button" onclick="state.frame.shape='${s.id}'; updatePosterArtboard(); renderActivePanelContent()" class="p-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${state.frame.shape === s.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
                 <i class="ph ${s.icon}"></i>
                 <span>${s.label}</span>
               </button>
@@ -2870,14 +2893,14 @@
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-700">Proportions</span>
-            <button onclick="swapFrameOrientation()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1 cursor-pointer">
+            <button type="button" onclick="swapFrameOrientation()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1 cursor-pointer">
               <i class="ph ph-arrows-clockwise"></i>
               <span>Rotate W/H</span>
             </button>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
             ${ASPECT_RATIOS.map(r => `
-              <button onclick="applyAspectRatio('${r.id}', ${r.w}, ${r.h})" class="py-1.5 px-2 rounded-xl border text-xs font-semibold cursor-pointer ${state.frame.ratioId === r.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
+              <button type="button" onclick="applyAspectRatio('${r.id}', ${r.w}, ${r.h})" class="py-1.5 px-2 rounded-xl border text-xs font-semibold cursor-pointer ${state.frame.ratioId === r.id ? 'bg-slate-900 text-white border-slate-900 shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}">
                 ${r.label}
               </button>
             `).join('')}
@@ -2889,18 +2912,18 @@
             <span class="text-xs font-semibold text-slate-700">Unit</span>
             <div class="flex bg-white border border-slate-200 rounded-lg p-0.5 text-xs">
               ${['px', 'cm', 'mm', 'in'].map(u => `
-                <button onclick="state.frame.unit='${u}'; updatePosterArtboard(); renderActivePanelContent()" class="px-2 py-0.5 rounded-md font-semibold cursor-pointer ${state.frame.unit === u ? 'bg-slate-900 text-white' : 'text-slate-600'}">${u}</button>
+                <button type="button" onclick="state.frame.unit='${u}'; updatePosterArtboard(); renderActivePanelContent()" class="px-2 py-0.5 rounded-md font-semibold cursor-pointer ${state.frame.unit === u ? 'bg-slate-900 text-white' : 'text-slate-600'}">${u}</button>
               `).join('')}
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
               <span class="text-[10px] text-slate-400 block">Width (${state.frame.unit})</span>
-              <input type="number" step="any" value="${formatUnitVal(state.frame.widthPx)}" onchange="state.frame.widthPx=Math.max(220,Math.min(1200,parseUnitValToPx(this.value))); updatePosterArtboard()" class="w-full text-xs font-bold text-slate-900 focus:outline-none" />
+              <input type="number" step="any" value="${formatUnitVal(state.frame.widthPx)}" onchange="state.frame.widthPx=Math.max(220,Math.min(1200,parseUnitValToPx(this.value))); state.frame.ratioId='custom'; updatePosterArtboard()" class="w-full text-xs font-bold text-slate-900 focus:outline-none" />
             </div>
             <div class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
               <span class="text-[10px] text-slate-400 block">Height (${state.frame.unit})</span>
-              <input type="number" step="any" value="${formatUnitVal(state.frame.heightPx)}" onchange="state.frame.heightPx=Math.max(220,Math.min(1200,parseUnitValToPx(this.value))); updatePosterArtboard()" class="w-full text-xs font-bold text-slate-900 focus:outline-none" />
+              <input type="number" step="any" value="${formatUnitVal(state.frame.heightPx)}" onchange="state.frame.heightPx=Math.max(220,Math.min(1200,parseUnitValToPx(this.value))); state.frame.ratioId='custom'; updatePosterArtboard()" class="w-full text-xs font-bold text-slate-900 focus:outline-none" />
             </div>
           </div>
 
@@ -2958,7 +2981,7 @@
                 class="w-full text-xs text-slate-900 focus:outline-none"
               />
             </div>
-            <button onclick="applyTypedGoogleFont()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer shrink-0">Apply</button>
+            <button type="button" onclick="applyTypedGoogleFont()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer shrink-0">Apply</button>
           </div>
 
           <div id="googleFontsListBox" class="max-h-40 overflow-y-auto thin-scroll grid grid-cols-1 gap-1.5 pt-0.5">
@@ -2987,8 +3010,8 @@
           <div class="flex items-center justify-between text-xs">
             <span class="text-slate-600">Key Columns</span>
             <div class="flex bg-white border border-slate-200 rounded-lg p-0.5">
-              <button onclick="state.typography.legendCols=1; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.legendCols === 1 ? 'bg-slate-900 text-white' : 'text-slate-600'}">1 Col</button>
-              <button onclick="state.typography.legendCols=2; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.legendCols === 2 ? 'bg-slate-900 text-white' : 'text-slate-600'}">2 Cols</button>
+              <button type="button" onclick="state.typography.legendCols=1; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.legendCols === 1 ? 'bg-slate-900 text-white' : 'text-slate-600'}">1 Col</button>
+              <button type="button" onclick="state.typography.legendCols=2; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.legendCols === 2 ? 'bg-slate-900 text-white' : 'text-slate-600'}">2 Cols</button>
             </div>
           </div>
 
@@ -3009,7 +3032,7 @@
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-800">Title & Header</span>
-            <input type="checkbox" ${T.showTitle ? 'checked' : ''} onchange="T.showTitle=this.checked; updatePosterArtboard()" class="accent-slate-900 w-4 h-4 cursor-pointer" />
+            <input type="checkbox" ${T.showTitle ? 'checked' : ''} onchange="state.typography.showTitle=this.checked; updatePosterArtboard()" class="accent-slate-900 w-4 h-4 cursor-pointer" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <input type="text" value="${escapeHtml(state.place.title)}" oninput="state.place.title=this.value; updatePosterArtboard()" placeholder="Title" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none" />
@@ -3023,8 +3046,8 @@
           <div class="flex items-center justify-between text-xs pt-1">
             <span class="text-slate-600">Placement</span>
             <div class="flex bg-white border border-slate-200 rounded-lg p-0.5">
-              <button onclick="state.typography.titleStyle='floating'; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.titleStyle === 'floating' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Draggable Card</button>
-              <button onclick="state.typography.titleStyle='bottom'; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.titleStyle === 'bottom' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Poster Footer</button>
+              <button type="button" onclick="state.typography.titleStyle='floating'; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.titleStyle === 'floating' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Draggable Card</button>
+              <button type="button" onclick="state.typography.titleStyle='bottom'; updatePosterArtboard(); renderActivePanelContent()" class="px-2.5 py-0.5 rounded-md font-semibold cursor-pointer ${T.titleStyle === 'bottom' ? 'bg-slate-900 text-white' : 'text-slate-600'}">Poster Footer</button>
             </div>
           </div>
         </div>
@@ -3049,15 +3072,17 @@
         { id: 'measure', label: 'Measure', icon: 'ph-ruler' }
       ];
 
+      const hasItems = state.drawing.pins.length > 0 || state.drawing.routes.length > 0 || state.drawing.zones.length > 0 || state.drawing.labels.length > 0;
+
       return `
         <div class="grid grid-cols-3 gap-1.5">
           ${tools.map(t => `
-            <button onclick="setActiveTool(state.activeTool === '${t.id}' ? 'pan' : '${t.id}')" class="p-2.5 rounded-2xl border text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all ${state.activeTool === t.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+            <button type="button" onclick="setActiveTool(state.activeTool === '${t.id}' ? 'pan' : '${t.id}')" class="p-2.5 rounded-2xl border text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-all ${state.activeTool === t.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
               <i class="ph ${t.icon} text-base"></i>
               <span>${t.label}</span>
             </button>
           `).join('')}
-          <button onclick="setActiveTool('pan')" class="p-2.5 rounded-2xl border text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer ${state.activeTool === 'pan' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}">
+          <button type="button" onclick="setActiveTool('pan')" class="p-2.5 rounded-2xl border text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer ${state.activeTool === 'pan' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}">
             <i class="ph ph-hand text-base"></i>
             <span>Pan Map</span>
           </button>
@@ -3071,33 +3096,75 @@
           </div>
           <div class="grid grid-cols-4 gap-1.5">
             ${PIN_ICONS.map(ic => `
-              <button onclick="state.drawing.pinDefaults.icon='${ic.id}'; renderActivePanelContent()" class="py-1.5 rounded-xl border text-xs flex flex-col items-center gap-0.5 cursor-pointer ${state.drawing.pinDefaults.icon === ic.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}">
+              <button type="button" onclick="state.drawing.pinDefaults.icon='${ic.id}'; renderActivePanelContent()" class="py-1.5 rounded-xl border text-xs flex flex-col items-center gap-0.5 cursor-pointer ${state.drawing.pinDefaults.icon === ic.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-600'}">
                 <i class="ph ${ic.id} text-sm"></i>
               </button>
             `).join('')}
           </div>
         </div>
 
-        ${(state.drawing.pins.length > 0 || state.drawing.routes.length > 0 || state.drawing.zones.length > 0) ? `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+          <div class="text-xs font-bold text-slate-700">Map Note Text</div>
+          <div class="flex items-center gap-2">
+            <input type="color" value="${state.drawing.textDefaults.color}" oninput="state.drawing.textDefaults.color=this.value" />
+            <input type="text" value="${escapeHtml(state.drawing.textDefaults.text)}" oninput="state.drawing.textDefaults.text=this.value" placeholder="Note text on map..." class="flex-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none" />
+          </div>
+        </div>
+
+        ${hasItems ? `
           <div class="space-y-1.5">
-            <div class="text-xs font-bold text-slate-600">Placed Items (Drag pins on map to move)</div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600">Placed Items (Drag on map to move)</span>
+              <button type="button" onclick="clearAllDrawings()" class="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer">Clear All</button>
+            </div>
             ${state.drawing.pins.map((p, idx) => `
               <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
                 <i class="ph ${p.icon}" style="color:${p.color}"></i>
                 <input type="text" value="${escapeHtml(p.label)}" oninput="state.drawing.pins[${idx}].label=this.value; syncDomMarkers()" class="flex-1 bg-transparent focus:outline-none" />
-                <button onclick="state.drawing.pins.splice(${idx},1); syncDomMarkers(); renderLegendKeyOverlay(); renderActivePanelContent()" class="text-slate-400 hover:text-red-500 cursor-pointer"><i class="ph ph-trash"></i></button>
+                <button type="button" onclick="state.drawing.pins.splice(${idx},1); syncDomMarkers(); renderLegendKeyOverlay(); renderActivePanelContent()" class="text-slate-400 hover:text-red-500 cursor-pointer"><i class="ph ph-trash"></i></button>
               </div>
             `).join('')}
             ${state.drawing.routes.map((r, idx) => `
               <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
                 <span class="w-3 h-1.5 rounded-full" style="background:${r.color}"></span>
                 <input type="text" value="${escapeHtml(r.name)}" oninput="state.drawing.routes[${idx}].name=this.value; renderLegendKeyOverlay()" class="flex-1 bg-transparent focus:outline-none" />
-                <button onclick="state.drawing.routes.splice(${idx},1); syncUserRoutesSource(); renderLegendKeyOverlay(); renderActivePanelContent()" class="text-slate-400 hover:text-red-500 cursor-pointer"><i class="ph ph-trash"></i></button>
+                <button type="button" onclick="state.drawing.routes.splice(${idx},1); syncUserRoutesSource(); renderLegendKeyOverlay(); renderActivePanelContent()" class="text-slate-400 hover:text-red-500 cursor-pointer"><i class="ph ph-trash"></i></button>
+              </div>
+            `).join('')}
+            ${state.drawing.zones.map((z, idx) => `
+              <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
+                <span class="w-3 h-3 rounded-xs" style="background:${z.color}"></span>
+                <input type="text" value="${escapeHtml(z.name)}" oninput="state.drawing.zones[${idx}].name=this.value; renderLegendKeyOverlay()" class="flex-1 bg-transparent focus:outline-none" />
+                <button type="button" onclick="state.drawing.zones.splice(${idx},1); syncUserZonesSource(); renderLegendKeyOverlay(); renderActivePanelContent()" class="text-slate-400 hover:text-red-500 cursor-pointer"><i class="ph ph-trash"></i></button>
+              </div>
+            `).join('')}
+            ${state.drawing.labels.map((l, idx) => `
+              <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
+                <i class="ph ph-text-t text-slate-500"></i>
+                <input type="text" value="${escapeHtml(l.text)}" oninput="state.drawing.labels[${idx}].text=this.value; syncDomMarkers()" class="flex-1 bg-transparent focus:outline-none" />
+                <button type="button" onclick="state.drawing.labels.splice(${idx},1); syncDomMarkers(); renderActivePanelContent()" class="text-slate-400 hover:text-red-500 cursor-pointer"><i class="ph ph-trash"></i></button>
               </div>
             `).join('')}
           </div>
         ` : ''}
       `;
+    }
+
+    function clearAllDrawings() {
+      state.drawing.pins = [];
+      state.drawing.routes = [];
+      state.drawing.zones = [];
+      state.drawing.labels = [];
+      state.drawing.activeRouteCoords = [];
+      state.drawing.activeZoneCoords = [];
+      state.drawing.measureCoords = [];
+      syncDomMarkers();
+      syncUserRoutesSource();
+      syncUserZonesSource();
+      updateMeasureLayer();
+      renderLegendKeyOverlay();
+      renderActivePanelContent();
+      showToast('Cleared map annotations');
     }
 
     function setMapViewMode(mode) {
@@ -3271,6 +3338,7 @@
       const tmp = state.frame.widthPx;
       state.frame.widthPx = state.frame.heightPx;
       state.frame.heightPx = tmp;
+      state.frame.ratioId = 'custom';
       updatePosterArtboard();
       renderActivePanelContent();
     }
@@ -3279,7 +3347,16 @@
       state.frame.widthPx = 500;
       state.frame.heightPx = 650;
       state.frame.ratioId = 'portrait';
+      const fltTitleBox = document.getElementById('draggableTitleOverlay');
+      if (fltTitleBox) {
+        delete fltTitleBox.dataset.customPos;
+        fltTitleBox.style.left = '50%';
+        fltTitleBox.style.top = 'auto';
+        fltTitleBox.style.bottom = '14px';
+        fltTitleBox.style.right = 'auto';
+      }
       updatePosterArtboard();
+      showToast('Reset frame size');
     }
 
     function selectGoogleFont(fontName) {
@@ -3374,6 +3451,7 @@
           size: state.drawing.textDefaults.size
         });
         syncDomMarkers();
+        if (state.openPanelId === 'draw') renderActivePanelContent();
       } else if (state.activeTool === 'measure') {
         state.drawing.measureCoords.push([lng, lat]);
         updateMeasureLayer();
@@ -3406,6 +3484,7 @@
       syncUserZonesSource();
       renderLegendKeyOverlay();
       if (switchToPan) setActiveTool('pan');
+      else if (state.openPanelId === 'draw') renderActivePanelContent();
     }
 
     function syncUserRoutesSource() {
@@ -3550,7 +3629,8 @@
 
     function exportPosterAsPng(scaleMultiplier = 2) {
       if (!map) return;
-      document.getElementById('exportProgressText').textContent = 'Rendering...';
+      const progressEl = document.getElementById('exportProgressText');
+      if (progressEl) progressEl.textContent = 'Rendering...';
       map.triggerRepaint();
 
       setTimeout(() => {
@@ -3601,6 +3681,15 @@
           ctx.fillText(p.label, px + 9 * S, py + 4 * S);
         }
 
+        for (const lbl of state.drawing.labels) {
+          const pt = map.project([lbl.lng, lbl.lat]);
+          const px = mapX + pt.x * S;
+          const py = mapY + pt.y * S;
+          ctx.font = `600 ${lbl.size * S}px '${state.typography.fontFamily}', sans-serif`;
+          ctx.fillStyle = lbl.color;
+          ctx.fillText(lbl.text, px, py);
+        }
+
         ctx.restore();
 
         if (state.frame.showBorder && state.frame.shape !== 'fullbleed') {
@@ -3614,56 +3703,86 @@
 
         if (state.typography.showLegend) {
           const legEl = document.getElementById('draggableLegendOverlay');
-          const legRect = legEl.getBoundingClientRect();
-          const lx = (legRect.left - paperRect.left) * S;
-          const ly = (legRect.top - paperRect.top) * S;
-          const lw = legRect.width * S;
-          const lh = legRect.height * S;
-
-          ctx.fillStyle = `rgba(255,255,255,${state.typography.legendBgOpacity})`;
-          ctx.beginPath();
-          ctx.roundRect(lx, ly, lw, lh, 10 * S);
-          ctx.fill();
-
           const items = collectActiveLegendItems();
-          ctx.fillStyle = '#0f172a';
-          ctx.font = `700 ${10 * S * state.typography.legendScale}px '${state.typography.fontFamily}', sans-serif`;
-          ctx.fillText(state.typography.legendTitle, lx + 10 * S, ly + 16 * S);
+          if (legEl && !legEl.classList.contains('hidden') && items.length > 0) {
+            const legRect = legEl.getBoundingClientRect();
+            const lx = (legRect.left - paperRect.left) * S;
+            const ly = (legRect.top - paperRect.top) * S;
+            const lw = legRect.width * S;
+            const lh = legRect.height * S;
 
-          items.forEach((it, idx) => {
-            const iy = ly + (30 + idx * 16 * state.typography.legendScale) * S;
-            ctx.fillStyle = it.color;
-            ctx.fillRect(lx + 10 * S, iy - 6 * S, 14 * S, 5 * S);
+            ctx.fillStyle = `rgba(255,255,255,${state.typography.legendBgOpacity})`;
+            ctx.beginPath();
+            ctx.roundRect(lx, ly, lw, lh, 10 * S);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `700 ${10 * S * state.typography.legendScale}px '${state.typography.fontFamily}', sans-serif`;
+            ctx.fillText(state.typography.legendTitle, lx + 10 * S, ly + 16 * S);
+
+            items.forEach((it, idx) => {
+              const iy = ly + (30 + idx * 16 * state.typography.legendScale) * S;
+              ctx.fillStyle = it.color;
+              ctx.fillRect(lx + 10 * S, iy - 6 * S, 14 * S, 5 * S);
+              ctx.fillStyle = '#1e293b';
+              ctx.font = `500 ${9.5 * S * state.typography.legendScale}px 'Geist', sans-serif`;
+              ctx.fillText(it.label, lx + 30 * S, iy - 1 * S);
+            });
+          }
+        }
+
+        if (state.typography.showScaleBar) {
+          const scEl = document.getElementById('draggableScaleOverlay');
+          if (scEl && scEl.style.display !== 'none') {
+            const scRect = scEl.getBoundingClientRect();
+            const sx = (scRect.left - paperRect.left) * S;
+            const sy = (scRect.top - paperRect.top) * S;
+            const sw = scRect.width * S;
+            const sh = scRect.height * S;
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.beginPath();
+            ctx.roundRect(sx, sy, sw, sh, 8 * S);
+            ctx.fill();
+            const metrics = computeScaleMetrics();
+            ctx.fillStyle = '#334155';
+            ctx.font = `600 ${9 * S}px 'Geist Mono', monospace`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`${metrics.ratioLabel}  ${metrics.label}`, sx + sw - 8 * S, sy + 13 * S);
             ctx.fillStyle = '#1e293b';
-            ctx.font = `500 ${9.5 * S * state.typography.legendScale}px 'Geist', sans-serif`;
-            ctx.fillText(it.label, lx + 30 * S, iy - 1 * S);
-          });
+            ctx.fillRect(sx + sw - (metrics.barPx + 8) * S, sy + 18 * S, metrics.barPx * S, 4 * S);
+          }
         }
 
         if (state.typography.showTitle) {
           const tEl = state.typography.titleStyle === 'bottom'
             ? document.getElementById('classicBottomHeader')
             : document.getElementById('draggableTitleOverlay');
-          const tRect = tEl.getBoundingClientRect();
-          const tx = (tRect.left - paperRect.left + tRect.width / 2) * S;
-          const ty = (tRect.top - paperRect.top) * S;
+          if (tEl && !tEl.classList.contains('hidden')) {
+            const tRect = tEl.getBoundingClientRect();
+            const tx = (tRect.left - paperRect.left + tRect.width / 2) * S;
+            const ty = (tRect.top - paperRect.top) * S;
 
-          if (state.typography.titleStyle === 'floating') {
-            ctx.fillStyle = hexToRgba(state.frame.paperBg, 0.92);
-            ctx.beginPath();
-            ctx.roundRect((tRect.left - paperRect.left) * S, ty, tRect.width * S, tRect.height * S, 14 * S);
-            ctx.fill();
+            if (state.typography.titleStyle === 'floating') {
+              ctx.fillStyle = hexToRgba(state.frame.paperBg, 0.92);
+              ctx.beginPath();
+              ctx.roundRect((tRect.left - paperRect.left) * S, ty, tRect.width * S, tRect.height * S, 14 * S);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = state.typography.textColor;
+            ctx.textAlign = 'center';
+            ctx.font = `bold ${26 * S * state.typography.titleScale}px '${state.typography.fontFamily}', Georgia, serif`;
+            ctx.fillText(state.place.title, tx, ty + 30 * S * state.typography.titleScale);
+            ctx.font = `500 ${11 * S * state.typography.titleScale}px 'Geist', sans-serif`;
+            ctx.fillText(state.place.subtitle, tx, ty + 46 * S * state.typography.titleScale);
           }
-
-          ctx.fillStyle = state.typography.textColor;
-          ctx.textAlign = 'center';
-          ctx.font = `bold ${26 * S * state.typography.titleScale}px '${state.typography.fontFamily}', Georgia, serif`;
-          ctx.fillText(state.place.title, tx, ty + 30 * S * state.typography.titleScale);
-          ctx.font = `500 ${11 * S * state.typography.titleScale}px 'Geist', sans-serif`;
-          ctx.fillText(state.place.subtitle, tx, ty + 46 * S * state.typography.titleScale);
         }
 
         canvas.toBlob((blob) => {
+          if (!blob) {
+            if (progressEl) progressEl.textContent = 'Ready';
+            return;
+          }
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -3757,6 +3876,13 @@
           geometry: { type: 'LineString', coordinates: r.coords }
         });
       });
+      state.drawing.zones.forEach(z => {
+        features.push({
+          type: 'Feature',
+          properties: { name: z.name, color: z.color },
+          geometry: { type: 'Polygon', coordinates: [z.coords] }
+        });
+      });
       const blob = new Blob([JSON.stringify({ type: 'FeatureCollection', features }, null, 2)], { type: 'application/geo+json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3767,6 +3893,7 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       closeExportModal();
+      showToast('Exported GeoJSON');
     }
 
     function exportPosterAsPdf() {
@@ -3801,12 +3928,40 @@
       }
     });
 
-    window.addEventListener('resize', () => updatePosterArtboard());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const exportModal = document.getElementById('exportModalBackdrop');
+        if (exportModal && !exportModal.classList.contains('hidden')) {
+          closeExportModal();
+          return;
+        }
+        if (state.activeTool !== 'pan') {
+          setActiveTool('pan');
+          return;
+        }
+        if (state.openPanelId) {
+          closePanel();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      updatePosterArtboard();
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       syncNavigationButtonStates();
       initMapLibre();
       fetchCompleteGoogleFontsList();
+
+      const maskEl = document.getElementById('mapMaskContainer');
+      if (maskEl && 'ResizeObserver' in window) {
+        artboardResizeObserver = new ResizeObserver(() => {
+          renderCoordGridOverlay();
+          triggerImmediateMapResize();
+        });
+        artboardResizeObserver.observe(maskEl);
+      }
     });
   </script>
 </body>
